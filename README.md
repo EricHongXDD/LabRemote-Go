@@ -8,6 +8,7 @@ LabRemote 是面向 Windows、Linux 和 macOS 的 SSH + 可选 VPN + 网页访�
 
 ## 已实现能力
 
+- Windows 安装时可勾选开机自启，三个桌面平台都可在左侧栏更改。启用后，当前用户下次登录桌面时会打开 LabRemote。
 - “隔离隧道 + SSH”、“OpenVPN + SSH”、“aTrust + SSH”和“仅 SSH”四种连接配置的新增、复制、编辑、删除与分组展示；复制会清空名称并安全复用其余配置和系统凭据，旧配置自动按隔离隧道模式读取；
 - OpenVPN `.ovpn` / ZIP 配置导入、VPN 账号密码、静态挑战 OTP/TOTP 弹窗；支持标准账号密码配置，支持 Windows/Linux 进程内隔离传输，无需外部客户端；
 - 选择一个或多个连接导出为密码保护的 `.lrcx` 连接包，并在其他电脑导入；连接配置、隧道/SSH 密码、兼容预共享密钥、SSH 私钥内容与口令、服务器证书和 SSH 主机信任记录使用 Argon2id 派生的 AES-256-GCM 密钥加密，全局 MCP Token 不会进入连接包；

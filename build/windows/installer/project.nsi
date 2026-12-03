@@ -49,6 +49,8 @@ VIAddVersionKey "ProductName"     "${INFO_PRODUCTNAME}"
 ManifestDPIAware true
 
 !include "MUI.nsh"
+!include "Sections.nsh"
+!define AUTOSTART_KEY "Software\Microsoft\Windows\CurrentVersion\Run"
 
 !define MUI_ICON "..\icon.ico"
 !define MUI_UNICON "..\icon.ico"
@@ -59,12 +61,15 @@ ManifestDPIAware true
 !insertmacro MUI_PAGE_WELCOME # Welcome to the installer page.
 # !insertmacro MUI_PAGE_LICENSE "resources\eula.txt" # Adds a EULA page to the installer
 !insertmacro MUI_PAGE_DIRECTORY # In which folder install page.
+!insertmacro MUI_PAGE_COMPONENTS
 !insertmacro MUI_PAGE_INSTFILES # Installing page.
 !insertmacro MUI_PAGE_FINISH # Finished installation page.
 
 !insertmacro MUI_UNPAGE_INSTFILES # Uinstalling page
 
 !insertmacro MUI_LANGUAGE "English" # Set the Language of the installer
+!insertmacro MUI_LANGUAGE "SimpChinese"
+!include /CHARSET=UTF8 "startup_strings.nsh"
 
 ## The following two statements can be used to sign the installer and the uninstaller. The path to the binaries are provided in %1
 #!uninstfinalize 'signtool --file "%1"'
@@ -83,11 +88,8 @@ OutFile "..\..\bin\${INFO_PROJECTNAME}-${ARCH}-installer.exe" # Name of the inst
 !endif # Default installing folder ($PROGRAMFILES is Program Files folder).
 ShowInstDetails show # This will always show the installation details.
 
-Function .onInit
-   !insertmacro wails.checkArchitecture
-FunctionEnd
-
-Section
+Section "LabRemote"
+    SectionIn RO
     !insertmacro wails.setShellContext
 
     !insertmacro wails.webview2runtime
@@ -107,8 +109,45 @@ Section
     !insertmacro wails.writeUninstaller
 SectionEnd
 
+Section /o "$(StartupOption)" SecStartup
+    SetRegView 64
+    ClearErrors
+    WriteRegStr HKCU "${AUTOSTART_KEY}" "LabRemote" '"$INSTDIR\${PRODUCT_EXECUTABLE}"'
+    IfErrors 0 +3
+        SetErrorLevel 1
+        Abort "$(StartupError)"
+SectionEnd
+
+Section "-StartupCleanup"
+    SetRegView 64
+    ${IfNot} ${SectionIsSelected} ${SecStartup}
+        ReadRegStr $0 HKCU "${AUTOSTART_KEY}" "LabRemote"
+        ${If} $0 != ""
+            ClearErrors
+            DeleteRegValue HKCU "${AUTOSTART_KEY}" "LabRemote"
+            IfErrors 0 +3
+                SetErrorLevel 1
+                Abort "$(StartupError)"
+        ${EndIf}
+    ${EndIf}
+SectionEnd
+
+Function .onInit
+    !insertmacro wails.checkArchitecture
+    SetRegView 64
+    ReadRegStr $0 HKCU "${AUTOSTART_KEY}" "LabRemote"
+    ${If} $0 != ""
+        !insertmacro SelectSection ${SecStartup}
+    ${EndIf}
+FunctionEnd
+
 Section "uninstall"
     !insertmacro wails.setShellContext
+    SetRegView 64
+    ReadRegStr $0 HKCU "${AUTOSTART_KEY}" "LabRemote"
+    ${If} $0 == '"$INSTDIR\${PRODUCT_EXECUTABLE}"'
+        DeleteRegValue HKCU "${AUTOSTART_KEY}" "LabRemote"
+    ${EndIf}
 
     RMDir /r "$AppData\${PRODUCT_EXECUTABLE}" # Remove the WebView2 DataPath
 

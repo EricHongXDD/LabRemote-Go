@@ -12,6 +12,7 @@ import (
 	"time"
 
 	appcore "github.com/EricHongXDD/LabRemote-Go/internal/app"
+	"github.com/EricHongXDD/LabRemote-Go/internal/autostart"
 	"github.com/EricHongXDD/LabRemote-Go/internal/events"
 	"github.com/EricHongXDD/LabRemote-Go/internal/logging"
 	"github.com/EricHongXDD/LabRemote-Go/internal/mcpserver"
@@ -58,6 +59,14 @@ type DesktopApp struct {
 	logger       *slog.Logger
 	logClosers   []io.Closer
 	shutdownOnce sync.Once
+}
+
+func (a *DesktopApp) AutoStartEnabled() (bool, error) {
+	return autostart.Enabled()
+}
+
+func (a *DesktopApp) SetAutoStart(enabled bool) error {
+	return autostart.SetEnabled(enabled)
 }
 
 func NewDesktopApp() (*DesktopApp, error) {

@@ -10,6 +10,8 @@ export function AcceptHostKey(arg1:string,arg2:string):Promise<void>;
 
 export function AcceptTunnelCertificate(arg1:string,arg2:string):Promise<void>;
 
+export function AutoStartEnabled():Promise<boolean>;
+
 export function CancelATrustLogin(arg1:string):Promise<void>;
 
 export function CancelDownload(arg1:string):Promise<void>;
@@ -77,6 +79,8 @@ export function SelectSSHPrivateKey():Promise<string>;
 export function SelectUploadDirectory():Promise<model.UploadSelection>;
 
 export function SelectUploadFiles():Promise<Array<model.UploadSelection>>;
+
+export function SetAutoStart(arg1:boolean):Promise<void>;
 
 export function StartDownload(arg1:model.DownloadRequest):Promise<model.DownloadProgress>;
 
