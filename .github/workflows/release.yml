@@ -9,7 +9,7 @@ on:
       tag:
         description: "要创建或更新的版本标签，必须与 wails.json 一致"
         required: true
-        default: "v1.8.0"
+        default: "v1.8.1"
         type: string
       publish:
         description: "发布到 GitHub Releases；关闭时仅生成 Actions Artifact"
@@ -121,7 +121,7 @@ jobs:
         run: |
           $installDir = Join-Path $env:RUNNER_TEMP 'LabRemote install test'
           $installer = (Resolve-Path 'build/bin/LabRemote-amd64-installer.exe').Path
-          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $key = 'HKEY_CURRENT_USER\Software\Microsoft\Windows\CurrentVersion\Run'
           $command = '"' + (Join-Path $installDir 'LabRemote.exe') + '"'
           function Install-LabRemote {
             $result = Start-Process -FilePath $installer -ArgumentList "/S /D=$installDir" -Wait -PassThru
@@ -129,14 +129,13 @@ jobs:
             if (-not (Test-Path -LiteralPath (Join-Path $installDir 'LabRemote.exe'))) { throw '安装目录缺少主程序' }
           }
           Install-LabRemote
-          if (Get-ItemPropertyValue -Path $key -Name LabRemote -ErrorAction SilentlyContinue) { throw '首次安装应默认关闭自启' }
-          if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key | Out-Null }
-          Set-ItemProperty -Path $key -Name LabRemote -Value '"C:\old\LabRemote.exe"'
+          if ($null -ne [Microsoft.Win32.Registry]::GetValue($key, 'LabRemote', $null)) { throw '首次安装应默认关闭自启' }
+          [Microsoft.Win32.Registry]::SetValue($key, 'LabRemote', '"C:\old\LabRemote.exe"')
           Install-LabRemote
-          if ((Get-ItemPropertyValue -Path $key -Name LabRemote) -ne $command) { throw '升级未保留自启或路径有误' }
+          if ([Microsoft.Win32.Registry]::GetValue($key, 'LabRemote', $null) -ne $command) { throw '升级未保留自启或路径有误' }
           $result = Start-Process -FilePath (Join-Path $installDir 'uninstall.exe') -ArgumentList "/S _?=$installDir" -Wait -PassThru
           if ($result.ExitCode -ne 0) { throw "卸载返回 $($result.ExitCode)" }
-          if (Get-ItemPropertyValue -Path $key -Name LabRemote -ErrorAction SilentlyContinue) { throw '卸载后仍存在自启项' }
+          if ($null -ne [Microsoft.Win32.Registry]::GetValue($key, 'LabRemote', $null)) { throw '卸载后仍存在自启项' }
 
       - name: 上传 Windows 产物
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
