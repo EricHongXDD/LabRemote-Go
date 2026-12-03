@@ -14,6 +14,10 @@ export function AcceptTunnelCertificate(arg1, arg2) {
   return window['go']['main']['DesktopApp']['AcceptTunnelCertificate'](arg1, arg2);
 }
 
+export function AutoStartEnabled() {
+  return window['go']['main']['DesktopApp']['AutoStartEnabled']();
+}
+
 export function CancelATrustLogin(arg1) {
   return window['go']['main']['DesktopApp']['CancelATrustLogin'](arg1);
 }
@@ -148,6 +152,10 @@ export function SelectUploadDirectory() {
 
 export function SelectUploadFiles() {
   return window['go']['main']['DesktopApp']['SelectUploadFiles']();
+}
+
+export function SetAutoStart(arg1) {
+  return window['go']['main']['DesktopApp']['SetAutoStart'](arg1);
 }
 
 export function StartDownload(arg1) {

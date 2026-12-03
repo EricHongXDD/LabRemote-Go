@@ -9,7 +9,7 @@ on:
       tag:
         description: "要创建或更新的版本标签，必须与 wails.json 一致"
         required: true
-        default: "v1.7.1"
+        default: "v1.8.0"
         type: string
       publish:
         description: "发布到 GitHub Releases；关闭时仅生成 Actions Artifact"
@@ -89,6 +89,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           go mod verify
+          go test ./internal/autostart
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
           choco install nsis --yes --no-progress
           $nsis = Join-Path ([Environment]::GetEnvironmentVariable('ProgramFiles(x86)')) 'NSIS'
@@ -114,6 +115,28 @@ jobs:
               throw "缺少预期 Windows 发行文件：$path"
             }
           }
+
+      - name: 验证首次安装、升级保留自启和卸载清理
+        shell: pwsh
+        run: |
+          $installDir = Join-Path $env:RUNNER_TEMP 'LabRemote install test'
+          $installer = (Resolve-Path 'build/bin/LabRemote-amd64-installer.exe').Path
+          $key = 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Run'
+          $command = '"' + (Join-Path $installDir 'LabRemote.exe') + '"'
+          function Install-LabRemote {
+            $result = Start-Process -FilePath $installer -ArgumentList "/S /D=$installDir" -Wait -PassThru
+            if ($result.ExitCode -ne 0) { throw "安装返回 $($result.ExitCode)" }
+            if (-not (Test-Path -LiteralPath (Join-Path $installDir 'LabRemote.exe'))) { throw '安装目录缺少主程序' }
+          }
+          Install-LabRemote
+          if (Get-ItemPropertyValue -Path $key -Name LabRemote -ErrorAction SilentlyContinue) { throw '首次安装应默认关闭自启' }
+          if (-not (Test-Path -LiteralPath $key)) { New-Item -Path $key | Out-Null }
+          Set-ItemProperty -Path $key -Name LabRemote -Value '"C:\old\LabRemote.exe"'
+          Install-LabRemote
+          if ((Get-ItemPropertyValue -Path $key -Name LabRemote) -ne $command) { throw '升级未保留自启或路径有误' }
+          $result = Start-Process -FilePath (Join-Path $installDir 'uninstall.exe') -ArgumentList "/S _?=$installDir" -Wait -PassThru
+          if ($result.ExitCode -ne 0) { throw "卸载返回 $($result.ExitCode)" }
+          if (Get-ItemPropertyValue -Path $key -Name LabRemote -ErrorAction SilentlyContinue) { throw '卸载后仍存在自启项' }
 
       - name: 上传 Windows 产物
         uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
@@ -156,6 +179,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install --yes --no-install-recommends build-essential pkg-config libgtk-3-dev libwebkit2gtk-4.1-dev
           go mod verify
+          go test ./internal/autostart
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
 
       - name: 构建 Linux 压缩包
@@ -210,6 +234,7 @@ jobs:
         run: |
           set -euo pipefail
           go mod verify
+          go test ./internal/autostart
           go install github.com/wailsapp/wails/v2/cmd/wails@v2.13.0
 
       - name: 构建 macOS Universal 应用

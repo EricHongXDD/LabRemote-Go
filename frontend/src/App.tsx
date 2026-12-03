@@ -39,6 +39,7 @@ import {
 import {EventsOn} from '../wailsjs/runtime/runtime'
 import {app as generatedApp} from '../wailsjs/go/models'
 import ProfileDialog from './components/ProfileDialog'
+import AutoStartSetting from './components/AutoStartSetting'
 import ATrustLoginDialog from './components/ATrustLoginDialog'
 import type {ATrustChallenge} from './components/ATrustLoginDialog'
 import OpenVPNOTPDialog from './components/OpenVPNOTPDialog'
@@ -530,6 +531,7 @@ export default function App() {
               <button className="wide-action ghost" onClick={regenerateToken}>重新生成令牌</button>
             </>}
           </div>
+          <AutoStartSetting />
         </aside>
 
         <section className="terminal-area">
